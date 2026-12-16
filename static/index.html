@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Falabella Scraper Pro</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#09090b',
+            surface: '#18181b',
+            borderline: '#27272a',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      color-scheme: dark;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+
+    .progress-shimmer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+      animation: shimmer 1.6s infinite;
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#09090b] text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- CABECERA -->
+    <header class="bg-[#18181b] border border-zinc-800 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-lg shadow-black/30">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" class="w-7 h-7">
+            <path d="M96 86 V70 C96 52.3 110.3 38 128 38 C145.7 38 160 52.3 160 70 V86" fill="none" stroke="#4ade80" stroke-width="16" stroke-linecap="round"/>
+            <path d="M68 86 H188 L198 196 C199.1 207.8 189.8 218 178 218 H78 C66.2 218 56.9 207.8 58 196 L68 86 Z" fill="#09090b" stroke="#22c55e" stroke-width="14" stroke-linejoin="round"/>
+            <g stroke="#4ade80" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <line x1="128" y1="114" x2="128" y2="168"/>
+              <polyline points="104,146 128,170 152,146"/>
+            </g>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Falabella Scraper Pro</h1>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">v2 · Solo CSV para IA</span>
+          </div>
+          <p class="text-xs sm:text-sm text-zinc-400">Extracción resiliente multi-página con doble exportación CSV (Crudo + Limpio deduplicado) para Gemini</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 self-start sm:self-center">
+        <!-- Indicador de estado del motor -->
+        <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border bg-zinc-900 border-zinc-700 text-zinc-300">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-zinc-400"></span>
+          <span id="statusBadgeText">Listo</span>
+        </div>
+
+        <button
+          id="openExportsBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 hover:border-zinc-600 transition cursor-pointer"
+          title="Abrir carpeta ./exports en el explorador de archivos"
+        >
+          <i data-lucide="folder-open" class="w-4 h-4 text-emerald-400"></i>
+          <span>Carpeta exports</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- PANEL DE CONTROL PRINCIPAL -->
+    <section class="bg-[#18181b] border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-lg shadow-black/30">
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label for="urlInput" class="text-sm font-semibold text-zinc-200 flex items-center gap-2">
+            <i data-lucide="link" class="w-4 h-4 text-emerald-400"></i>
+            <span>URL filtrada de falabella.com.pe</span>
+          </label>
+          <span class="text-xs text-zinc-500 hidden sm:inline">Pega la dirección con categoría, marca, precio u orden ya aplicados</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <input
+              id="urlInput"
+              type="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://www.falabella.com.pe/falabella-pe/category/cat40712/Celulares-y-Telefonos?..."
+              class="w-full bg-[#09090b] border border-zinc-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl pl-4 pr-10 py-3 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition"
+            />
+            <button
+              id="clearUrlBtn"
+              type="button"
+              title="Limpiar URL"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition cursor-pointer"
+            >
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <button
+            id="pasteUrlBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 hover:border-zinc-600 transition shrink-0 cursor-pointer"
+          >
+            <i data-lucide="clipboard-paste" class="w-4 h-4 text-emerald-400"></i>
+            <span>Pegar del portapapeles</span>
+          </button>
+        </div>
+
+        <!-- Validación visual en tiempo real -->
+        <div id="urlValidationBox" class="min-h-[24px] flex flex-wrap items-center gap-2 text-xs text-zinc-400 pt-0.5">
+          <span class="text-zinc-500">Ingresa una URL de categoría o búsqueda de falabella.com.pe para validar filtros.</span>
+        </div>
+      </div>
+
+      <!-- Acordeón Opciones Avanzadas -->
+      <div class="border border-zinc-800 rounded-xl bg-[#09090b]/60 overflow-hidden">
+        <button
+          id="advancedToggleBtn"
+          type="button"
+          aria-expanded="false"
+          class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-zinc-900/70 transition cursor-pointer"
+        >
+          <span class="inline-flex items-center gap-2 text-sm font-medium text-zinc-200">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-400"></i>
+            <span>Opciones avanzadas</span>
+            <span class="text-xs font-normal text-zinc-500">(delays anti-bloqueo, límite de páginas, modo visible)</span>
+          </span>
+          <i id="advancedChevron" data-lucide="chevron-down" class="w-4 h-4 text-zinc-400 transition-transform duration-200"></i>
+        </button>
+
+        <div id="advancedPanel" class="hidden border-t border-zinc-800 px-4 py-4 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="delayMinInput" class="block text-xs font-medium text-zinc-300 mb-1.5">
+                Delay mínimo entre páginas (ms)
+              </label>
+              <input
+                id="delayMinInput"
+                type="number"
+                min="300"
+                max="60000"
+                step="100"
+                value="1800"
+                class="w-full bg-[#18181b] border border-zinc-700 focus:border-emerald-500 rounded-lg px-3 py-2 text-sm font-mono tabular-nums text-zinc-100 outline-none"
+              />
+              <p class="text-[11px] text-zinc-500 mt-1">Recomendado: 1800 ms</p>
+            </div>
+
+            <div>
+              <label for="delayMaxInput" class="block text-xs font-medium text-zinc-300 mb-1.5">
+                Delay máximo entre páginas (ms)
+              </label>
+              <input
+                id="delayMaxInput"
+                type="number"
+                min="300"
+                max="60000"
+                step="100"
+                value="3400"
+                class="w-full bg-[#18181b] border border-zinc-700 focus:border-emerald-500 rounded-lg px-3 py-2 text-sm font-mono tabular-nums text-zinc-100 outline-none"
+              />
+              <p class="text-[11px] text-zinc-500 mt-1">Recomendado: 3400 ms</p>
+            </div>
+
+            <div>
+              <label for="maxPagesInput" class="block text-xs font-medium text-zinc-300 mb-1.5">
+                Límite máximo de páginas (0 = todas)
+              </label>
+              <input
+                id="maxPagesInput"
+                type="number"
+                min="0"
+                max="10000"
+                step="1"
+                value="0"
+                class="w-full bg-[#18181b] border border-zinc-700 focus:border-emerald-500 rounded-lg px-3 py-2 text-sm font-mono tabular-nums text-zinc-100 outline-none"
+              />
+              <p class="text-[11px] text-zinc-500 mt-1">Útil para pruebas rápidas</p>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-medium text-zinc-200 flex items-center gap-2">
+                <i data-lucide="eye" class="w-4 h-4 text-emerald-400"></i>
+                <span>Mostrar ventana del navegador (Modo visible / si hay CAPTCHA)</span>
+              </div>
+              <p class="text-xs text-zinc-400 mt-0.5">
+                Actívalo si Falabella muestra una verificación humana: podrás resolverla en la ventana de Chromium y el scraper continuará solo.
+              </p>
+            </div>
+
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="visibleBrowserToggle" type="checkbox" class="sr-only peer" />
+              <div class="w-12 h-6 bg-zinc-800 border border-zinc-700 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-emerald-500/30 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-zinc-300 peer-checked:after:bg-white after:rounded-full after:h-[18px] after:w-[18px] after:transition-all peer-checked:bg-emerald-600 peer-checked:border-emerald-500"></div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones de Acción Principales -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+        <button
+          id="startBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-lg shadow-emerald-950/50 transition cursor-pointer"
+        >
+          <i data-lucide="play" class="w-4 h-4"></i>
+          <span>Iniciar Extracción</span>
+        </button>
+
+        <button
+          id="pauseBtn"
+          type="button"
+          disabled
+          class="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl text-sm font-semibold bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 border border-amber-500/30 transition cursor-pointer"
+        >
+          <span id="pauseIconWrap" class="inline-flex items-center"><i data-lucide="pause" class="w-4 h-4"></i></span>
+          <span id="resumeIconWrap" class="hidden items-center"><i data-lucide="play-circle" class="w-4 h-4"></i></span>
+          <span id="pauseBtnText">Pausar</span>
+        </button>
+
+        <button
+          id="stopBtn"
+          type="button"
+          disabled
+          class="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl text-sm font-semibold bg-rose-500/15 hover:bg-rose-500/25 disabled:opacity-40 disabled:cursor-not-allowed text-rose-300 border border-rose-500/30 transition cursor-pointer"
+        >
+          <i data-lucide="square" class="w-4 h-4"></i>
+          <span>Detener y guardar ahora</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- PANEL DE MÉTRICAS EN VIVO -->
+    <section class="bg-[#18181b] border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-lg shadow-black/30">
+      <!-- Barra de Progreso -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs sm:text-sm">
+          <span class="font-medium text-zinc-300 flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
+            <span>Progreso de extracción</span>
+          </span>
+          <span id="progressPercentText" class="font-mono font-bold tabular-nums text-emerald-400">0%</span>
+        </div>
+        <div class="w-full h-3 bg-[#09090b] border border-zinc-800 rounded-full overflow-hidden">
+          <div
+            id="progressBarFill"
+            class="relative h-full bg-gradient-to-r from-emerald-600 to-emerald-400 rounded-full transition-all duration-300"
+            style="width: 0%"
+          ></div>
+        </div>
+      </div>
+
+      <!-- 4 Tarjetas KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- KPI 1: Página actual / Total -->
+        <div class="bg-[#09090b] border border-zinc-800 rounded-xl p-4 space-y-1">
+          <div class="flex items-center justify-between text-xs text-zinc-400">
+            <span>Página actual / Total</span>
+            <i data-lucide="layers" class="w-4 h-4 text-emerald-400/80"></i>
+          </div>
+          <div id="kpiPages" class="text-2xl font-bold font-mono tabular-nums text-white">0 / 0</div>
+          <div id="kpiPagesSub" class="text-[11px] text-zinc-500">Sin páginas procesadas</div>
+        </div>
+
+        <!-- KPI 2: Productos únicos -->
+        <div class="bg-[#09090b] border border-zinc-800 rounded-xl p-4 space-y-1">
+          <div class="flex items-center justify-between text-xs text-zinc-400">
+            <span>Productos únicos</span>
+            <i data-lucide="package-check" class="w-4 h-4 text-emerald-400/80"></i>
+          </div>
+          <div id="kpiProducts" class="text-2xl font-bold font-mono tabular-nums text-emerald-400">0</div>
+          <div id="kpiProductsSub" class="text-[11px] text-zinc-500">0 duplicados · 0 orgánicos corregidos</div>
+        </div>
+
+        <!-- KPI 3: Tiempo restante (ETA) -->
+        <div class="bg-[#09090b] border border-zinc-800 rounded-xl p-4 space-y-1">
+          <div class="flex items-center justify-between text-xs text-zinc-400">
+            <span>Tiempo restante (ETA)</span>
+            <i data-lucide="clock" class="w-4 h-4 text-emerald-400/80"></i>
+          </div>
+          <div id="kpiEta" class="text-2xl font-bold font-mono tabular-nums text-white">--</div>
+          <div id="kpiEtaSub" class="text-[11px] text-zinc-500">Se calcula tras la página 1</div>
+        </div>
+
+        <!-- KPI 4: Estado actual -->
+        <div class="bg-[#09090b] border border-zinc-800 rounded-xl p-4 space-y-1">
+          <div class="flex items-center justify-between text-xs text-zinc-400">
+            <span>Estado actual</span>
+            <i data-lucide="cpu" class="w-4 h-4 text-emerald-400/80"></i>
+          </div>
+          <div id="kpiStatusTitle" class="text-sm font-semibold text-zinc-100 leading-snug line-clamp-2">
+            Motor listo para extraer.
+          </div>
+          <div id="kpiStatusSub" class="text-[11px] text-zinc-500">Esperando URL del usuario</div>
+        </div>
+      </div>
+
+      <!-- Registro Didáctico en Vivo -->
+      <div class="bg-[#09090b] border border-zinc-800 rounded-xl overflow-hidden">
+        <div class="px-3.5 py-2 border-b border-zinc-800 flex items-center justify-between">
+          <span class="text-xs font-semibold text-zinc-300 flex items-center gap-2">
+            <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Registro de actividad en vivo</span>
+          </span>
+          <span id="logCountLabel" class="text-[11px] font-mono text-zinc-500">0 eventos</span>
+        </div>
+        <div id="logContainer" class="max-h-36 overflow-y-auto px-3.5 py-2.5 space-y-1 font-mono text-xs">
+          <div class="text-zinc-500">Listo. Pega una URL de falabella.com.pe y presiona "Iniciar Extracción".</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTADOS Y EXPORTACIÓN -->
+    <section class="bg-[#18181b] border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-lg shadow-black/30">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-3 border-b border-zinc-800">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="table-2" class="w-4 h-4 text-emerald-400"></i>
+            <span>Resultados y Exportación CSV (IA)</span>
+          </h2>
+          <p id="exportInfoText" class="text-xs text-zinc-400 mt-0.5">
+            Al finalizar o detener la extracción, se guardan automáticamente <code class="text-zinc-300">raw_*.csv</code> y <code class="text-zinc-300">clean_*.csv</code> (UTF-8 BOM, separador <code class="text-zinc-300">,</code>) en <code class="text-zinc-300">./exports/</code>.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="downloadCleanCsvBtn"
+            type="button"
+            disabled
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:border-zinc-700 disabled:cursor-not-allowed text-white border border-emerald-500/40 transition cursor-pointer"
+          >
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Descargar CSV Limpio (IA)</span>
+          </button>
+
+          <button
+            id="downloadRawCsvBtn"
+            type="button"
+            disabled
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-900/50 disabled:text-zinc-600 disabled:cursor-not-allowed text-emerald-300 border border-emerald-500/30 disabled:border-zinc-800 transition cursor-pointer"
+          >
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>Descargar CSV Crudo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de búsqueda y título de vista previa -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs sm:text-sm text-zinc-300 font-medium">
+          Vista previa en vivo <span class="text-zinc-500">(últimos 50 productos)</span>
+          <span id="previewCounter" class="ml-2 text-xs font-mono px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">0 mostrados</span>
+        </div>
+
+        <div class="relative w-full sm:w-80">
+          <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Filtrar por nombre, marca, SKU, vendedor..."
+            class="w-full bg-[#09090b] border border-zinc-700 focus:border-emerald-500 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 outline-none"
+          />
+        </div>
+      </div>
+
+      <!-- Tabla Responsiva -->
+      <div class="border border-zinc-800 rounded-xl overflow-hidden bg-[#09090b]">
+        <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-zinc-900/95 sticky top-0 z-10 border-b border-zinc-800 text-zinc-300 uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap">ID / SKU</th>
+                <th class="py-3 px-3 font-semibold min-w-[240px]">Nombre</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap">Marca</th>
+                <th class="py-3 px-3 font-semibold text-right whitespace-nowrap">CMR</th>
+                <th class="py-3 px-3 font-semibold text-right whitespace-nowrap">Internet</th>
+                <th class="py-3 px-3 font-semibold text-right whitespace-nowrap">Lista</th>
+                <th class="py-3 px-3 font-semibold text-right whitespace-nowrap text-emerald-400">Mejor / Efectivo</th>
+                <th class="py-3 px-3 font-semibold text-center whitespace-nowrap">Ofertas</th>
+                <th class="py-3 px-3 font-semibold text-center whitespace-nowrap">Desc.</th>
+                <th class="py-3 px-3 font-semibold text-center whitespace-nowrap">Rating</th>
+                <th class="py-3 px-3 font-semibold whitespace-nowrap">Vendedor</th>
+                <th class="py-3 px-3 font-semibold text-center whitespace-nowrap">Falabella</th>
+                <th class="py-3 px-3 font-semibold text-center whitespace-nowrap">Patrocinado</th>
+              </tr>
+            </thead>
+            <tbody id="previewTableBody" class="divide-y divide-zinc-800/70">
+              <tr>
+                <td colspan="13" class="py-12 text-center text-zinc-500">
+                  Aún no hay productos extraídos. Inicia una extracción para ver los datos aparecer aquí en tiempo real.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Toast de Notificación -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    (() => {
+      const els = {
+        urlInput: document.getElementById('urlInput'),
+        clearUrlBtn: document.getElementById('clearUrlBtn'),
+        pasteUrlBtn: document.getElementById('pasteUrlBtn'),
+        urlValidationBox: document.getElementById('urlValidationBox'),
+        advancedToggleBtn: document.getElementById('advancedToggleBtn'),
+        advancedChevron: document.getElementById('advancedChevron'),
+        advancedPanel: document.getElementById('advancedPanel'),
+        delayMinInput: document.getElementById('delayMinInput'),
+        delayMaxInput: document.getElementById('delayMaxInput'),
+        maxPagesInput: document.getElementById('maxPagesInput'),
+        visibleBrowserToggle: document.getElementById('visibleBrowserToggle'),
+        startBtn: document.getElementById('startBtn'),
+        pauseBtn: document.getElementById('pauseBtn'),
+        pauseBtnText: document.getElementById('pauseBtnText'),
+        pauseIconWrap: document.getElementById('pauseIconWrap'),
+        resumeIconWrap: document.getElementById('resumeIconWrap'),
+        stopBtn: document.getElementById('stopBtn'),
+        openExportsBtn: document.getElementById('openExportsBtn'),
+        statusBadge: document.getElementById('statusBadge'),
+        statusDot: document.getElementById('statusDot'),
+        statusBadgeText: document.getElementById('statusBadgeText'),
+        progressPercentText: document.getElementById('progressPercentText'),
+        progressBarFill: document.getElementById('progressBarFill'),
+        kpiPages: document.getElementById('kpiPages'),
+        kpiPagesSub: document.getElementById('kpiPagesSub'),
+        kpiProducts: document.getElementById('kpiProducts'),
+        kpiProductsSub: document.getElementById('kpiProductsSub'),
+        kpiEta: document.getElementById('kpiEta'),
+        kpiEtaSub: document.getElementById('kpiEtaSub'),
+        kpiStatusTitle: document.getElementById('kpiStatusTitle'),
+        kpiStatusSub: document.getElementById('kpiStatusSub'),
+        logContainer: document.getElementById('logContainer'),
+        logCountLabel: document.getElementById('logCountLabel'),
+        exportInfoText: document.getElementById('exportInfoText'),
+        downloadCleanCsvBtn: document.getElementById('downloadCleanCsvBtn'),
+        downloadRawCsvBtn: document.getElementById('downloadRawCsvBtn'),
+        searchInput: document.getElementById('searchInput'),
+        previewCounter: document.getElementById('previewCounter'),
+        previewTableBody: document.getElementById('previewTableBody'),
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      const state = {
+        status: 'idle',
+        exports: {
+          raw_csv_url: null,
+          clean_csv_url: null,
+          raw_csv_filename: null,
+          clean_csv_filename: null,
+        },
+        previewItems: [],
+        logs: [],
+        searchQuery: '',
+        isUrlValid: false,
+      };
+
+      let eventSource = null;
+      let searchDebounceTimer = null;
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeExternalUrl(url) {
+        const str = String(url ?? '').trim();
+        return /^https?:\/\//i.test(str) ? str : '';
+      }
+
+      function formatPrice(val) {
+        if (val === null || val === undefined || val === '') return '<span class="text-zinc-600">—</span>';
+        const num = Number(val);
+        if (!Number.isFinite(num)) return '<span class="text-zinc-600">—</span>';
+        return 'S/ ' + num.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function formatEta(seconds) {
+        if (seconds === null || seconds === undefined) return '--';
+        const s = Math.max(0, Math.round(Number(seconds)));
+        if (s === 0) return '0s';
+        const mins = Math.floor(s / 60);
+        const secs = s % 60;
+        if (mins >= 60) {
+          const hrs = Math.floor(mins / 60);
+          const remMins = mins % 60;
+          return `${hrs}h ${remMins}m`;
+        }
+        return mins > 0 ? `${mins}m ${String(secs).padStart(2, '0')}s` : `${secs}s`;
+      }
+
+      function showToast(message, tone = 'info') {
+        const colors = {
+          info: 'bg-zinc-900 border-zinc-700 text-zinc-100',
+          success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+          warn: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
+          error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl transition-opacity duration-300 ${colors[tone] || colors.info}`;
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function validateUrlInput() {
+        const raw = els.urlInput.value.trim();
+        els.clearUrlBtn.classList.toggle('hidden', raw.length === 0);
+
+        if (!raw) {
+          state.isUrlValid = false;
+          els.urlInput.classList.remove('border-emerald-500/60', 'border-rose-500/70');
+          els.urlInput.classList.add('border-zinc-700');
+          els.urlValidationBox.innerHTML = '<span class="text-zinc-500">Ingresa una URL de categoría o búsqueda de falabella.com.pe para validar filtros.</span>';
+          updateButtonsState();
+          return false;
+        }
+
+        try {
+          const parsed = new URL(raw);
+          const host = parsed.hostname.toLowerCase();
+          const validProtocol = parsed.protocol === 'http:' || parsed.protocol === 'https:';
+          const validDomain = host === 'falabella.com.pe' || host.endsWith('.falabella.com.pe');
+
+          if (!validProtocol || !validDomain) {
+            throw new Error('La URL debe pertenecer al dominio falabella.com.pe');
+          }
+
+          state.isUrlValid = true;
+          els.urlInput.classList.remove('border-zinc-700', 'border-rose-500/70');
+          els.urlInput.classList.add('border-emerald-500/60');
+
+          const chips = [];
+          const pathParts = parsed.pathname.split('/').filter(Boolean);
+          if (pathParts.length > 0) {
+            const label = decodeURIComponent(pathParts[pathParts.length - 1]).replace(/-/g, ' ');
+            chips.push(`<span class="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">Ruta: ${escapeHtml(label.slice(0, 38))}</span>`);
+          }
+          const paramCount = Array.from(parsed.searchParams.keys()).filter((k) => k.toLowerCase() !== 'page').length;
+          if (paramCount > 0) {
+            chips.push(`<span class="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-zinc-300">${paramCount} filtro(s) en URL</span>`);
+          }
+
+          els.urlValidationBox.innerHTML = `
+            <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              URL válida de Falabella Perú
+            </span>
+            ${chips.join('')}
+          `;
+          updateButtonsState();
+          return true;
+        } catch {
+          state.isUrlValid = false;
+          els.urlInput.classList.remove('border-zinc-700', 'border-emerald-500/60');
+          els.urlInput.classList.add('border-rose-500/70');
+          els.urlValidationBox.innerHTML = `
+            <span class="inline-flex items-center gap-1.5 text-rose-400 font-medium">
+              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+              URL inválida: debe iniciar con https:// y pertenecer a falabella.com.pe
+            </span>
+          `;
+          updateButtonsState();
+          return false;
+        }
+      }
+
+      function updateButtonsState() {
+        const active = state.status === 'running' || state.status === 'paused';
+        els.startBtn.disabled = active || !state.isUrlValid;
+        els.pauseBtn.disabled = !active;
+        els.stopBtn.disabled = !active;
+
+        const isPaused = state.status === 'paused';
+        els.pauseBtnText.textContent = isPaused ? 'Reanudar' : 'Pausar';
+        els.pauseIconWrap.classList.toggle('hidden', isPaused);
+        els.pauseIconWrap.classList.toggle('inline-flex', !isPaused);
+        els.resumeIconWrap.classList.toggle('hidden', !isPaused);
+        els.resumeIconWrap.classList.toggle('inline-flex', isPaused);
+
+        els.downloadCleanCsvBtn.disabled = !state.exports.clean_csv_url;
+        els.downloadRawCsvBtn.disabled = !state.exports.raw_csv_url;
+      }
+
+      function applyStatusBadge(status) {
+        const presets = {
+          idle: {
+            text: 'Listo',
+            badge: 'bg-zinc-900 border-zinc-700 text-zinc-300',
+            dot: 'bg-zinc-400',
+          },
+          running: {
+            text: 'Extrayendo',
+            badge: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
+            dot: 'bg-emerald-400 animate-pulse',
+          },
+          paused: {
+            text: 'Pausado',
+            badge: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
+            dot: 'bg-amber-400',
+          },
+          completed: {
+            text: 'Completado',
+            badge: 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200',
+            dot: 'bg-emerald-400',
+          },
+          stopped: {
+            text: 'Detenido y guardado',
+            badge: 'bg-sky-500/15 border-sky-500/40 text-sky-300',
+            dot: 'bg-sky-400',
+          },
+          error: {
+            text: 'Error',
+            badge: 'bg-rose-500/15 border-rose-500/40 text-rose-300',
+            dot: 'bg-rose-400',
+          },
+        };
+        const cfg = presets[status] || presets.idle;
+        els.statusBadge.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border ${cfg.badge}`;
+        els.statusDot.className = `w-2 h-2 rounded-full ${cfg.dot}`;
+        els.statusBadgeText.textContent = cfg.text;
+      }
+
+      function renderMetrics(snap) {
+        state.status = snap.status || 'idle';
+        if (snap.exports) {
+          state.exports = snap.exports;
+        }
+
+        applyStatusBadge(state.status);
+
+        const pct = Number(snap.progress_percent || 0);
+        els.progressPercentText.textContent = `${pct.toFixed(pct % 1 === 0 ? 0 : 1)}%`;
+        els.progressBarFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        els.progressBarFill.classList.toggle('progress-shimmer', state.status === 'running');
+
+        const cur = Number(snap.current_page || 0);
+        const tot = Number(snap.total_pages || 0);
+        const done = Number(snap.pages_done || 0);
+        const detected = Number(snap.total_detected_items || 0);
+        els.kpiPages.textContent = `${done} / ${tot}`;
+        els.kpiPagesSub.textContent = tot > 0
+          ? `Página actual: ${cur} · ${detected.toLocaleString('es-PE')} en catálogo`
+          : 'Sin páginas procesadas';
+
+        const unique = Number(snap.unique_products || 0);
+        const rawCount = Number(snap.raw_products || 0);
+        const dups = Number(snap.duplicates || 0);
+        const cleanStats = snap.clean_stats || {};
+        if (cleanStats.raw_count > 0) {
+          els.kpiProducts.textContent = Number(cleanStats.clean_count || unique).toLocaleString('es-PE');
+          els.kpiProductsSub.textContent = `${cleanStats.clean_count} limpios de ${cleanStats.raw_count} crudos · ${cleanStats.removed_duplicates} duplicados fusionados`;
+        } else {
+          els.kpiProducts.textContent = unique.toLocaleString('es-PE');
+          els.kpiProductsSub.textContent = `${rawCount} crudos extraídos · ${dups} repetidos por ID`;
+        }
+
+        els.kpiEta.textContent = formatEta(snap.eta_seconds);
+        els.kpiEtaSub.textContent = state.status === 'paused'
+          ? 'Pausado (tiempo congelado)'
+          : state.status === 'completed'
+            ? 'Finalizado'
+            : 'Estimación dinámica por página';
+
+        els.kpiStatusTitle.textContent = snap.status_message || 'Motor listo para extraer.';
+        els.kpiStatusSub.textContent = state.status === 'running'
+          ? (snap.config?.visible_browser ? 'Navegador visible activo' : 'Navegador headless activo')
+          : state.status === 'paused'
+            ? 'Usa "Reanudar" o "Detener y guardar ahora"'
+            : 'Listo para nueva tarea o descarga';
+
+        if (state.exports.clean_csv_filename || state.exports.raw_csv_filename) {
+          const files = [state.exports.clean_csv_filename, state.exports.raw_csv_filename].filter(Boolean).join(' · ');
+          els.exportInfoText.innerHTML = `CSV UTF-8 BOM (separador <code class="text-zinc-300">,</code>) guardados en <code class="text-emerald-300">./exports/</code>: <span class="text-zinc-200 font-mono text-[11px]">${escapeHtml(files)}</span>`;
+        }
+
+        updateButtonsState();
+      }
+
+      function renderLogs(logs) {
+        state.logs = logs.slice(-200);
+        els.logCountLabel.textContent = `${state.logs.length} evento${state.logs.length === 1 ? '' : 's'}`;
+        if (state.logs.length === 0) {
+          els.logContainer.innerHTML = '<div class="text-zinc-500">Listo. Pega una URL de falabella.com.pe y presiona "Iniciar Extracción".</div>';
+          return;
+        }
+        els.logContainer.innerHTML = state.logs.map((entry) => {
+          const levelColors = {
+            info: 'text-zinc-300',
+            success: 'text-emerald-400',
+            warn: 'text-amber-300',
+            error: 'text-rose-400',
+          };
+          const cls = levelColors[entry.level] || 'text-zinc-300';
+          return `<div class="leading-relaxed"><span class="text-zinc-500">[${escapeHtml(entry.ts)}]</span> <span class="${cls}">${escapeHtml(entry.message)}</span></div>`;
+        }).join('');
+        els.logContainer.scrollTop = els.logContainer.scrollHeight;
+      }
+
+      function appendLog(entry) {
+        state.logs.push(entry);
+        if (state.logs.length > 200) {
+          state.logs.shift();
+        }
+        renderLogs(state.logs);
+      }
+
+      function renderTable(items, totalMatched = null, totalAll = null) {
+        state.previewItems = items || [];
+        const count = state.previewItems.length;
+        if (totalMatched !== null && totalAll !== null && state.searchQuery.trim()) {
+          els.previewCounter.textContent = `${count} de ${totalMatched} coincidencias (${totalAll} total)`;
+        } else {
+          els.previewCounter.textContent = `${count} mostrado${count === 1 ? '' : 's'}`;
+        }
+
+        if (count === 0) {
+          const msg = state.searchQuery.trim()
+            ? 'Ningún producto coincide con tu búsqueda.'
+            : 'Aún no hay productos extraídos. Inicia una extracción para ver los datos aparecer aquí en tiempo real.';
+          els.previewTableBody.innerHTML = `<tr><td colspan="13" class="py-12 text-center text-zinc-500">${msg}</td></tr>`;
+          return;
+        }
+
+        els.previewTableBody.innerHTML = state.previewItems.map((p) => {
+          const pid = escapeHtml(p['ID Producto'] || '—');
+          const sku = escapeHtml(p['SKU'] || '—');
+          const name = escapeHtml(p['Nombre'] || 'Sin nombre');
+          const brand = escapeHtml(p['Marca'] || '—');
+          const seller = escapeHtml(p['Vendedor'] || '—');
+          const discount = escapeHtml(p['Descuento'] || '—');
+          const rating = p['Calificación'] !== '' && p['Calificación'] !== null && p['Calificación'] !== undefined
+            ? `${escapeHtml(p['Calificación'])}★`
+            : '—';
+          const reviews = p['Reseñas'] !== '' && p['Reseñas'] !== null && p['Reseñas'] !== undefined
+            ? `(${escapeHtml(p['Reseñas'])})`
+            : '';
+
+          const safeUrl = safeExternalUrl(p['URL']);
+          const nameHtml = safeUrl
+            ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="text-zinc-100 hover:text-emerald-400 font-medium underline decoration-zinc-700 hover:decoration-emerald-400 underline-offset-2 transition line-clamp-2">${name}</a>`
+            : `<span class="text-zinc-200 font-medium line-clamp-2">${name}</span>`;
+
+          const falabellaBadge = p['Vendido por Falabella'] === 'SÍ'
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">SÍ</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-800 text-zinc-400 border border-zinc-700">NO</span>';
+
+          const sponsoredBadge = p['Patrocinado'] === 'SÍ'
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">SÍ</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-800 text-zinc-400 border border-zinc-700">NO</span>';
+
+          const bestPrice = p['mejor_precio'] !== undefined && p['mejor_precio'] !== null && p['mejor_precio'] !== ''
+            ? p['mejor_precio']
+            : p['Precio Efectivo'];
+
+          const offersCount = p['ofertas_agrupadas'];
+          let offersBadge = '<span class="text-zinc-600">—</span>';
+          if (offersCount !== undefined && offersCount !== null && offersCount !== '') {
+            const n = Number(offersCount);
+            offersBadge = n > 1
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${n}x</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-800 text-zinc-400 border border-zinc-700">${n}</span>`;
+          }
+
+          return `
+            <tr class="hover:bg-zinc-900/60 transition-colors">
+              <td class="py-2.5 px-3 font-mono text-[11px] text-zinc-400 whitespace-nowrap">
+                <div class="text-zinc-200">${pid}</div>
+                <div class="text-zinc-500">${sku}</div>
+              </td>
+              <td class="py-2.5 px-3 max-w-[280px]">${nameHtml}</td>
+              <td class="py-2.5 px-3 text-zinc-300 whitespace-nowrap">${brand}</td>
+              <td class="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-300 whitespace-nowrap">${formatPrice(p['Precio CMR'])}</td>
+              <td class="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-300 whitespace-nowrap">${formatPrice(p['Precio Internet'])}</td>
+              <td class="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-500 whitespace-nowrap">${formatPrice(p['Precio Lista'])}</td>
+              <td class="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-emerald-400 whitespace-nowrap">${formatPrice(bestPrice)}</td>
+              <td class="py-2.5 px-3 text-center font-mono whitespace-nowrap">${offersBadge}</td>
+              <td class="py-2.5 px-3 text-center font-mono text-zinc-300 whitespace-nowrap">${discount}</td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap text-zinc-300">${rating} <span class="text-zinc-500 text-[10px]">${reviews}</span></td>
+              <td class="py-2.5 px-3 text-zinc-300 max-w-[160px] truncate" title="${seller}">${seller}</td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap">${falabellaBadge}</td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap">${sponsoredBadge}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function fetchFilteredProducts() {
+        const q = state.searchQuery.trim();
+        try {
+          const resp = await fetch(`/api/products?q=${encodeURIComponent(q)}&limit=50`);
+          if (!resp.ok) return;
+          const data = await resp.json();
+          renderTable(data.items || [], data.matched, data.total);
+        } catch {
+          // Ignorar errores transitorios de red local
+        }
+      }
+
+      function applyFullSnapshot(snap) {
+        if (snap.config && snap.config.url && !els.urlInput.value.trim()) {
+          els.urlInput.value = snap.config.url;
+          els.delayMinInput.value = snap.config.delay_min_ms ?? 1800;
+          els.delayMaxInput.value = snap.config.delay_max_ms ?? 3400;
+          els.maxPagesInput.value = snap.config.max_pages ?? 0;
+          els.visibleBrowserToggle.checked = Boolean(snap.config.visible_browser);
+          validateUrlInput();
+        }
+        renderMetrics(snap);
+        renderLogs(snap.logs || []);
+        if (state.searchQuery.trim()) {
+          fetchFilteredProducts();
+        } else {
+          renderTable(snap.preview || []);
+        }
+      }
+
+      function connectEventStream() {
+        if (eventSource) {
+          eventSource.close();
+        }
+        eventSource = new EventSource('/api/stream');
+
+        eventSource.addEventListener('snapshot', (ev) => {
+          applyFullSnapshot(JSON.parse(ev.data));
+        });
+
+        eventSource.addEventListener('state', (ev) => {
+          renderMetrics(JSON.parse(ev.data));
+        });
+
+        eventSource.addEventListener('log', (ev) => {
+          appendLog(JSON.parse(ev.data));
+        });
+
+        eventSource.addEventListener('products', (ev) => {
+          const payload = JSON.parse(ev.data);
+          if (state.searchQuery.trim()) {
+            fetchFilteredProducts();
+          } else {
+            renderTable(payload.items || []);
+          }
+        });
+
+        eventSource.addEventListener('done', (ev) => {
+          const snap = JSON.parse(ev.data);
+          renderMetrics(snap);
+          fetchFilteredProducts();
+          if (snap.status === 'completed') {
+            showToast(`Extracción completada: ${snap.unique_products} productos listos.`, 'success');
+          } else if (snap.status === 'stopped') {
+            showToast(`Extracción detenida. Se guardaron ${snap.unique_products} productos.`, 'info');
+          } else if (snap.status === 'error') {
+            showToast('La extracción terminó con un error. Revisa el registro.', 'error');
+          }
+        });
+
+        eventSource.onerror = () => {
+          // EventSource reintenta automáticamente
+        };
+      }
+
+      // Eventos UI
+      els.urlInput.addEventListener('input', validateUrlInput);
+
+      els.clearUrlBtn.addEventListener('click', () => {
+        els.urlInput.value = '';
+        validateUrlInput();
+        els.urlInput.focus();
+      });
+
+      els.pasteUrlBtn.addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (!text || !text.trim()) {
+            showToast('El portapapeles está vacío.', 'warn');
+            return;
+          }
+          els.urlInput.value = text.trim();
+          validateUrlInput();
+          showToast('URL pegada desde el portapapeles.', 'success');
+        } catch {
+          els.urlInput.focus();
+          showToast('Permiso de portapapeles bloqueado. Usa Ctrl+V en el campo de URL.', 'warn');
+        }
+      });
+
+      els.advancedToggleBtn.addEventListener('click', () => {
+        const isHidden = els.advancedPanel.classList.toggle('hidden');
+        els.advancedToggleBtn.setAttribute('aria-expanded', String(!isHidden));
+        els.advancedChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+      });
+
+      els.startBtn.addEventListener('click', async () => {
+        if (!validateUrlInput()) {
+          showToast('Ingresa una URL válida de falabella.com.pe.', 'error');
+          return;
+        }
+
+        const delayMin = Number(els.delayMinInput.value) || 1800;
+        const delayMax = Number(els.delayMaxInput.value) || 3400;
+        const maxPages = Math.max(0, Number(els.maxPagesInput.value) || 0);
+        const visibleBrowser = Boolean(els.visibleBrowserToggle.checked);
+
+        if (delayMin < 300 || delayMax < delayMin) {
+          showToast('Verifica los delays: mínimo >= 300 ms y máximo >= mínimo.', 'error');
+          return;
+        }
+
+        try {
+          const resp = await fetch('/api/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url: els.urlInput.value.trim(),
+              delay_min_ms: delayMin,
+              delay_max_ms: delayMax,
+              max_pages: maxPages,
+              visible_browser: visibleBrowser,
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            showToast(data.detail || 'No se pudo iniciar la extracción.', 'error');
+            return;
+          }
+          renderTable([]);
+          showToast('Extracción iniciada.', 'success');
+        } catch {
+          showToast('Error de conexión con el servidor local.', 'error');
+        }
+      });
+
+      els.pauseBtn.addEventListener('click', async () => {
+        try {
+          const resp = await fetch('/api/pause', { method: 'POST' });
+          const data = await resp.json();
+          if (!resp.ok) {
+            showToast(data.detail || 'No se pudo cambiar el estado de pausa.', 'error');
+          }
+        } catch {
+          showToast('Error de conexión con el servidor local.', 'error');
+        }
+      });
+
+      els.stopBtn.addEventListener('click', async () => {
+        try {
+          const resp = await fetch('/api/stop', { method: 'POST' });
+          const data = await resp.json();
+          if (!resp.ok) {
+            showToast(data.detail || 'No se pudo detener la extracción.', 'error');
+            return;
+          }
+          showToast('Deteniendo y guardando resultados...', 'info');
+        } catch {
+          showToast('Error de conexión con el servidor local.', 'error');
+        }
+      });
+
+      els.openExportsBtn.addEventListener('click', async () => {
+        try {
+          const resp = await fetch('/api/open-exports', { method: 'POST' });
+          const data = await resp.json();
+          if (!resp.ok) {
+            showToast(data.detail || 'No se pudo abrir la carpeta exports.', 'error');
+            return;
+          }
+          showToast('Abriendo carpeta ./exports/', 'info');
+        } catch {
+          showToast('Error al abrir la carpeta exports.', 'error');
+        }
+      });
+
+      els.downloadCleanCsvBtn.addEventListener('click', () => {
+        if (state.exports.clean_csv_url) {
+          window.location.href = state.exports.clean_csv_url;
+        }
+      });
+
+      els.downloadRawCsvBtn.addEventListener('click', () => {
+        if (state.exports.raw_csv_url) {
+          window.location.href = state.exports.raw_csv_url;
+        }
+      });
+
+      els.searchInput.addEventListener('input', () => {
+        state.searchQuery = els.searchInput.value;
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(fetchFilteredProducts, 160);
+      });
+
+      // Inicialización
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      validateUrlInput();
+      connectEventStream();
+    })();
+  </script>
+</body>
+</html>

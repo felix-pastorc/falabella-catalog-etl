@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#18181b"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+    <linearGradient id="glowGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer rounded squircle -->
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#bgGrad)" stroke="#22c55e" stroke-opacity="0.45" stroke-width="5"/>
+  <rect x="20" y="20" width="216" height="216" rx="46" fill="url(#glowGrad)"/>
+
+  <!-- Subtle data grid lines -->
+  <g stroke="#27272a" stroke-width="2" opacity="0.75">
+    <line x1="48" y1="78" x2="208" y2="78"/>
+    <line x1="48" y1="128" x2="208" y2="128"/>
+    <line x1="48" y1="178" x2="208" y2="178"/>
+  </g>
+
+  <!-- Stylized Shopping Bag -->
+  <path d="M96 86 V70 C96 52.3 110.3 38 128 38 C145.7 38 160 52.3 160 70 V86"
+        fill="none" stroke="url(#emeraldGrad)" stroke-width="12" stroke-linecap="round"/>
+
+  <path d="M68 86 H188 L198 196 C199.1 207.8 189.8 218 178 218 H78 C66.2 218 56.9 207.8 58 196 L68 86 Z"
+        fill="#18181b" stroke="url(#emeraldGrad)" stroke-width="10" stroke-linejoin="round"/>
+
+  <!-- Extraction / Download Arrow inside Bag -->
+  <g stroke="#4ade80" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <line x1="128" y1="112" x2="128" y2="168"/>
+    <polyline points="104,146 128,170 152,146"/>
+    <line x1="100" y1="188" x2="156" y2="188" stroke="#22c55e" stroke-width="9"/>
+  </g>
+
+  <!-- Live status pulse dot -->
+  <circle cx="196" cy="56" r="16" fill="#22c55e" opacity="0.22"/>
+  <circle cx="196" cy="56" r="8" fill="#22c55e"/>
+</svg>

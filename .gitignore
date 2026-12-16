@@ -1,0 +1,24 @@
+# Entornos virtuales y caché de Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Perfiles persistentes de navegador (cookies, sesión y caché local)
+browser_profile/
+.ui_browser_profile/
+.ui_browser_profile_*/
+
+# Datasets exportados y logs locales
+exports/
+.server.log
+*.log
+
+# Documentación local con rutas absolutas del equipo
+DOCUMENTACION.md
+
+# Variables de entorno y archivos del sistema
+.env
+.env.*
+.DS_Store
