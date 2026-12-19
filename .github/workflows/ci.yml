@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Validate Bash scripts syntax
+        run: bash -n instalar_fedora.sh iniciar.sh
+
+      - name: Check Python syntax
+        run: python -m compileall -q app.py scraper_engine.py data_cleaner.py tests
+
+      - name: Run offline unit tests
+        run: PYTHONDONTWRITEBYTECODE=1 python -B -m unittest discover -s tests -v
