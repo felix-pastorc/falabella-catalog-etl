@@ -1,8 +1,22 @@
 # Falabella Catalog ETL
 
+[![CI](https://github.com/felix-pastorc/falabella-catalog-etl/actions/workflows/ci.yml/badge.svg)](https://github.com/felix-pastorc/falabella-catalog-etl/actions/workflows/ci.yml)
+
 Herramienta local de ingesta de catálogos web (`falabella.com.pe`) y pipeline ETL de normalización y resolución de entidades que exporta datasets CSV (`utf-8-sig`) limpios y deduplicados para análisis posterior.
 
 El proyecto combina automatización de navegador con Playwright sobre contexto persistente, comunicación reactiva en tiempo real mediante Server-Sent Events (SSE) sobre FastAPI y un motor ETL implementado íntegramente con la librería estándar de Python.
+
+---
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    A["URL filtrada"] --> B["FastAPI (app.py) + SSE /api/stream"]
+    B --> C["Playwright/Chromium (scraper_engine.py, __NEXT_DATA__)"]
+    C --> D["CSV crudo (raw_*.csv) + ETL (data_cleaner.py)"]
+    D --> E["CSV limpio (clean_*.csv)"]
+```
 
 ---
 
@@ -70,6 +84,18 @@ Cada ejecución genera automáticamente dos archivos en `./exports/` con codific
 
 ---
 
+## Ejemplo de salida ETL (ilustrativo)
+
+Los siguientes datos son **ficticios** y se muestran únicamente para ilustrar la consolidación de `raw_*.csv` a `clean_*.csv`:
+
+| Entrada (`raw_*.csv`) | Marca | Precio entrada | Resultado en `clean_*.csv` | `mejor_precio` | `ofertas_agrupadas` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `Licuadora Profesional 1.5L DX-700 Promo` (`Patrocinado: SÍ`) | `Oster` | `S/ 429.00` (Internet) | Consolidada con la oferta inferior (misma marca y modelo `DX700`) | `389.0` | `2` |
+| `Licuadora Profesional 1,5 litros DX700` (`Patrocinado: NO`) | `Oster` | `S/ 389.00` (CMR) | Fila ganadora (menor precio; conserva `Patrocinado = "NO"`) | `389.0` | `2` |
+| `Licuadora Profesional 1.5L DX800` (`Patrocinado: NO`) | `Oster` | `S/ 459.00` (Internet) | No se fusiona (código de modelo distinto: `DX800` vs `DX700`) | `459.0` | `1` |
+
+---
+
 ## Instalación y uso (Fedora Linux)
 
 ### Requisitos
@@ -118,6 +144,16 @@ Al inicio de [data_cleaner.py](data_cleaner.py) se encuentran los parámetros pr
 
 ---
 
+## Pruebas
+
+La suite de pruebas unitarias offline ([tests/test_data_cleaner.py](tests/test_data_cleaner.py)) usa únicamente `unittest` de la librería estándar (sin red ni navegador) y contiene **19 tests** que verifican normalización de precios, cálculo de `mejor_precio`, normalización de títulos y unidades, extracción de códigos de modelo, deduplicación y selección de oferta ganadora:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B -m unittest discover -s tests -v
+```
+
+---
+
 ## Referencia rápida de API
 
 | Método | Ruta | Descripción |
@@ -131,3 +167,9 @@ Al inicio de [data_cleaner.py](data_cleaner.py) se encuentran los parámetros pr
 | `GET` | `/api/products` | Búsqueda en vivo (`q`, `limit`, `dataset=auto\|clean\|raw`). |
 | `GET` | `/api/export/{dataset}` | Descarga de CSV (`raw` o `clean`). |
 | `POST` | `/api/open-exports` | Abre `./exports/` en el gestor de archivos mediante `xdg-open`. |
+
+---
+
+## Licencia
+
+Este proyecto se distribuye bajo la licencia MIT. Consulta el archivo [LICENSE](LICENSE) para más detalles.
