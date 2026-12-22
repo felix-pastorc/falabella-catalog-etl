@@ -60,11 +60,15 @@ Desarrollado exclusivamente con la librería estándar de Python (`re`, `difflib
 
 ```text
 .
+├── .github/workflows/
+│   └── ci.yml            # Integración continua (Bash, sintaxis Python y tests)
 ├── app.py                # Servidor FastAPI, ScraperHub, SSE y endpoints REST
 ├── scraper_engine.py     # Motor Playwright, parseo de __NEXT_DATA__ y exportación CSV
 ├── data_cleaner.py       # Pipeline ETL: normalización, modelos y deduplicación
 ├── static/
 │   └── index.html        # Interfaz web oscura reactiva (Tailwind + Lucide + SSE)
+├── tests/
+│   └── test_data_cleaner.py # 19 pruebas unitarias offline (unittest)
 ├── instalar_fedora.sh    # Instalador de entorno virtual, Chromium y acceso .desktop
 ├── iniciar.sh            # Lanzador en modo --app con gestión automática del servidor
 ├── icon.svg              # Ícono vectorial de la aplicación
